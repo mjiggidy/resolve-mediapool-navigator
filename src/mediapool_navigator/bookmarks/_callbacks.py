@@ -14,3 +14,6 @@ class MPNBookmarksCallbacks(enum.Enum):
 
 	FOLDER_REMOVED     = enum.auto()
 	"""A folder was removed"""
+
+	FILTER_UPDATED     = enum.auto()
+	"""The filter was updated (returns how many are hidden)"""

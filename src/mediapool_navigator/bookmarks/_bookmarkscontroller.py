@@ -10,6 +10,8 @@ class MPNBookmarksController:
 
 		self._tree_bookmarks = treeview
 
+		self._hidden_count = 0
+
 		self._callbacks:dict[MPNBookmarksCallbacks, list[typing.Callable]] = dict()
 
 		# Register callback types
@@ -204,3 +206,24 @@ class MPNBookmarksController:
 			self.add_folder_path(folder_path, False)
 
 		self.select_folder_path(selected_path)
+
+	def set_filter(self, filter_text:str):
+		"""Filter bookmarks based on text"""
+
+		filter_text = filter_text.casefold()
+
+		hidden_count = 0
+
+		for idx in range(self._tree_bookmarks.TopLevelItemCount()):
+			
+			item = self._tree_bookmarks.TopLevelItem(idx)
+			hide_item = bool(filter_text) and filter_text not in item.Text[0].casefold()
+			
+			item.Hidden = hide_item
+
+			if hide_item:
+				hidden_count += 1
+
+		self._hidden_count = hidden_count
+
+		self._send_callback(MPNBookmarksCallbacks.FILTER_UPDATED, self._hidden_count)

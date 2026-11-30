@@ -46,6 +46,7 @@ class MPNMainWidgetController:
 		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_CHOSEN, self._on_path_submitted)
 		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_ADDED,  self._on_bookmark_added)
 		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_REMOVED, self._on_bookmark_removed)
+		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FILTER_UPDATED, self._on_bookmarks_filtered)
 
 		self._button_changer.register_button(self._main_widget.bookmarks_sort_button(),      MPNButtonStates.ALT, "𝐙-𝐀")
 		self._button_changer.register_button(self._main_widget.button_add_bookmark(),        MPNButtonStates.ALT, "⇅")
@@ -82,6 +83,8 @@ class MPNMainWidgetController:
 		window_handle.On[self._main_widget.bookmarks_move_down_button().ID].Clicked   = lambda ev: self._bookmarks_controller.reorder_selection(move_up=False)
 		window_handle.On[self._main_widget.bookmarks_delete_button().ID].Clicked      = lambda ev: self._bookmarks_controller.remove_selected_folder_path()
 		window_handle.On[self._main_widget.bookmarks_sort_button().ID].Clicked        = lambda ev: self._bookmarks_controller.sort_reverse() if ev["modifiers"]["AltModifier"] else self._bookmarks_controller.sort_alphabetically()
+		window_handle.On[self._main_widget.bookmarks_filter_button().ID].Clicked      = self._on_bookmark_filter_button_toggled
+		window_handle.On[self._main_widget.bookmarks_filter_text().ID].TextChanged    = lambda ev: self._bookmarks_controller.set_filter(ev["Text"])
 
 		window_handle.On[self._main_widget.button_add_bookmark().ID].Clicked          = self._on_bookmark_button_clicked
 		window_handle.On[window_handle.ID].KeyRelease                                 = self._on_key_released
@@ -104,6 +107,33 @@ class MPNMainWidgetController:
 
 			for btn in self._main_widget.bookmark_buttons():
 				btn.Enabled = False
+
+	def _on_bookmark_filter_button_toggled(self, event:dict):
+
+		window_handle = self._main_widget.filter_bookmarks_layout().Window()
+
+		filters_will_be_visible = self._main_widget.filter_bookmarks_layout().Hidden
+
+		self._main_widget.bookmarks_filter_button().Down   = filters_will_be_visible
+		self._main_widget.filter_bookmarks_layout().Hidden = not filters_will_be_visible
+
+		if filters_will_be_visible:
+			self._bookmarks_controller.set_filter(self._main_widget.bookmarks_filter_text().Text)
+		else:
+			self._bookmarks_controller.set_filter("")
+
+		window_handle.RecalcLayout()
+
+	def _on_bookmarks_filtered(self, hidden_count:int):
+
+		if not hidden_count:
+			self._main_widget.bookmarks_filter_stats().Text = "Showing All"
+
+		else:
+
+			total = len(self._bookmarks_controller.folder_paths())
+			
+			self._main_widget.bookmarks_filter_stats().Text = f"Showing {total-hidden_count} of {total}"
 
 	def _on_key_released(self, event:dict):
 

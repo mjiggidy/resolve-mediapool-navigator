@@ -98,6 +98,15 @@ class MPNMainWindow(MPNAbstractWidget):
 			"OpenExternalLinks": True,
 		})
 
+		self._btn_filter = self._ui.Button({
+			"Weight": 0,
+			"FixedSize": SIDEBAR_SIZE,
+#			"Enabled": False,
+			"ID": "btn_filter",
+			"Text": "🔍",
+			"ToolTip": "Filter Bookmarks",
+		})
+
 		self._btn_up = self._ui.Button({
 			"Weight": 0,
 			"FixedSize": SIDEBAR_SIZE,
@@ -130,10 +139,31 @@ class MPNMainWindow(MPNAbstractWidget):
 			"Enabled": False,
 			"ID": "btn_sort_alpha",
 			"Text": "𝐀-𝐙",
-			"ToolTip": "Sort Alphabetically<br/>Option + Click: Reverse Sort",
 		})
 
-		self._bookmarks = self._ui.VGroup({
+		self._txt_filter = self._ui.LineEdit({
+			"ID": "bookmarks_filter_lineedit",
+			"ClearButtonEnabled": True,
+			"PlaceholderText": "Filter bookmarks containing...",
+			"Events": {
+				"TextChanged": True,
+			}
+		})
+
+		self._lbl_filter_stats = self._ui.Label({
+			"Weight": 0,
+			"MinimumSize": [110,10],
+			"ID": "bookmarks_filter_stats_lbl",
+			"Text": "Showing All",
+			"Alignment": {"AlignCenter":True},
+		})
+
+		self._filter_bookmarks_layout = self._ui.HGroup({"Weight": 0}, [
+			self._txt_filter,
+			self._lbl_filter_stats,
+		])
+
+		self._bookmarks_layout = self._ui.VGroup({
 			"ID": "lay_bookmarks",
 		}, [
 			
@@ -142,6 +172,7 @@ class MPNMainWindow(MPNAbstractWidget):
 			self._ui.HGroup({},[
 				self._ui.VGroup({
 					},[
+						self._btn_filter,
 						self._btn_up,
 						self._btn_down,
 						self._btn_sort,
@@ -149,7 +180,11 @@ class MPNMainWindow(MPNAbstractWidget):
 						self._btn_delete,
 					]),
 
-				self._tree_bookmarks,
+				self._ui.VGroup({
+				},[
+					self._filter_bookmarks_layout,
+					self._tree_bookmarks,
+				]),
 			]),
 		])
 
@@ -167,7 +202,7 @@ class MPNMainWindow(MPNAbstractWidget):
 				]
 			),
 
-			self._bookmarks,
+			self._bookmarks_layout,
 
 			self._ui.Label(COMMON_SEPARATOR_PROPERTIES),
 			
@@ -212,7 +247,27 @@ class MPNMainWindow(MPNAbstractWidget):
 	def bookmarks_layout(self) -> object:
 		"""Bookmarks layout with buttons and tree"""
 
-		return self._bookmarks
+		return self._bookmarks_layout
+
+	def filter_bookmarks_layout(self) -> object:
+		"""Filter bookmarks layout object"""
+
+		return self._filter_bookmarks_layout
+
+	def bookmarks_filter_text(self) -> object:
+		"""The Filter Bookmarks LineEdit object"""
+
+		return self._txt_filter
+
+	def bookmarks_filter_stats(self) -> object:
+		"""The Filter Bookmarks status Label object"""
+
+		return self._lbl_filter_stats
+	
+	def bookmarks_filter_button(self) -> object:
+		"""Filter Bookmarks Button"""
+
+		return self._btn_filter
 
 	def bookmarks_move_up_button(self) -> object:
 		"""Move Bookmark Up Button"""
