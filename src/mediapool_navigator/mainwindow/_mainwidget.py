@@ -102,6 +102,7 @@ class MPNMainWindow(MPNAbstractWidget):
 			"Weight": 0,
 			"FixedSize": SIDEBAR_SIZE,
 #			"Enabled": False,
+			"Checkable": True,
 			"ID": "btn_filter",
 			"Text": "🔍",
 			"ToolTip": "Filter Bookmarks",

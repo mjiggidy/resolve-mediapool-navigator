@@ -114,8 +114,8 @@ class MPNMainWidgetController:
 
 		filters_will_be_visible = self._main_widget.filter_bookmarks_layout().Hidden
 
-		self._main_widget.bookmarks_filter_button().Down   = filters_will_be_visible
-		self._main_widget.filter_bookmarks_layout().Hidden = not filters_will_be_visible
+		self._main_widget.bookmarks_filter_button().Checked = filters_will_be_visible
+		self._main_widget.filter_bookmarks_layout().Hidden  = not filters_will_be_visible
 
 		if filters_will_be_visible:
 			self._bookmarks_controller.set_filter(self._main_widget.bookmarks_filter_text().Text)
