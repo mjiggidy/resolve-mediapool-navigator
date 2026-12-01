@@ -159,7 +159,10 @@ class MPNMainWindow(MPNAbstractWidget):
 			"Alignment": {"AlignCenter":True},
 		})
 
-		self._filter_bookmarks_layout = self._ui.HGroup({"Weight": 0}, [
+		self._filter_bookmarks_layout = self._ui.HGroup({
+			"Weight": 0,
+			"Hidden": True,
+		}, [
 			self._txt_filter,
 			self._lbl_filter_stats,
 		])
