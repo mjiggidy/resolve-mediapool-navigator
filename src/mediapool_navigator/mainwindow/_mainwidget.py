@@ -7,7 +7,7 @@ ID_BTN_SET_CURRENT   = "btn_set_current"
 ID_BTN_SAVE_BOOKMARK = "btn_save_bookmark"
 ID_TREE_BOOKMARKS    = "tree_subfolders"
 
-SIDEBAR_SIZE    = [47, 16] # Yes I love arbitrary numbers that aren't based on anything reasonable such as font metrics
+SIDEBAR_SIZE    = [47, 20] # Yes I love arbitrary numbers that aren't based on anything reasonable such as font metrics
 TOOLBUTTON_SIZE = [40, 20] # and do not hate doing it this way at all thanks for noticing and asking haha
 SEPARATOR_SIZE  = [2, 8]
 
