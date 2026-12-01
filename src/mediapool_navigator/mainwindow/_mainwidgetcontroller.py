@@ -98,15 +98,18 @@ class MPNMainWidgetController:
 		if self._main_widget.bookmarks_layout().Hidden:
 			self.toggle_bookmarks_list_visibility()
 
-		for btn in self._main_widget.bookmark_buttons():
-			btn.Enabled = True
+		self._update_bookmark_button_states()
 
 	def _on_bookmark_removed(self, folder:str):
 
-		if not self._bookmarks_controller.folder_paths():
+		self._update_bookmark_button_states()
 
-			for btn in self._main_widget.bookmark_buttons():
-				btn.Enabled = False
+	def _update_bookmark_button_states(self, is_enabled:bool|None=None):
+
+		is_enabled = bool(self._bookmarks_controller.folder_paths()) if is_enabled is None else is_enabled
+
+		for btn in self._main_widget.bookmark_buttons():
+			btn.Enabled = is_enabled
 
 	def _on_bookmark_filter_button_toggled(self, event:dict):
 
@@ -127,12 +130,15 @@ class MPNMainWidgetController:
 	def _on_bookmarks_filtered(self, hidden_count:int):
 
 		if not hidden_count:
+			
+			self._update_bookmark_button_states(is_enabled=False)
 			self._main_widget.bookmarks_filter_stats().Text = "Showing All"
 
 		else:
 
+			self._update_bookmark_button_states(is_enabled=False)
+
 			total = len(self._bookmarks_controller.folder_paths())
-			
 			self._main_widget.bookmarks_filter_stats().Text = f"Showing {total-hidden_count} of {total}"
 
 	def _on_key_released(self, event:dict):
