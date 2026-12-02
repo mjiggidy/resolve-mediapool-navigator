@@ -137,7 +137,7 @@ class MPNMainWidgetController:
 		else:
 
 			total = len(self._bookmarks_controller.folder_paths())
-			self._main_widget.bookmarks_filter_stats().Text = f"Showing {total-hidden_count} of {total}"
+			self._main_widget.bookmarks_filter_stats().Text = f"{total-hidden_count} of {total}"
 
 		self._update_bookmark_button_states()
 
