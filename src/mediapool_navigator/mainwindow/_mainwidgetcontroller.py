@@ -43,10 +43,10 @@ class MPNMainWidgetController:
 		self._media_pool_input_controller.current_folder_info().register_callback(MPILineEditCallbacks.PATH_VALIDITY_CHANGED, self._on_path_validity_changed)
 		
 		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_HIGHLIGHTED, self._on_bookmark_highlighted)
-		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_CHOSEN, self._on_path_submitted)
-		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_ADDED,  self._on_bookmark_added)
-		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_REMOVED, self._on_bookmark_removed)
-		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FILTER_UPDATED, self._on_bookmarks_filtered)
+		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_CHOSEN,      self._on_path_submitted)
+		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_ADDED,       self._on_bookmark_added)
+		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FOLDER_REMOVED,     self._on_bookmark_removed)
+		self._bookmarks_controller.register_callback(MPNBookmarksCallbacks.FILTER_UPDATED,     self._on_bookmarks_filtered)
 
 		self._button_changer.register_button(self._main_widget.bookmarks_sort_button(),      MPNButtonStates.ALT, "𝐙-𝐀")
 		self._button_changer.register_button(self._main_widget.button_add_bookmark(),        MPNButtonStates.ALT, "⇅")
@@ -106,7 +106,8 @@ class MPNMainWidgetController:
 
 	def _update_bookmark_button_states(self, is_enabled:bool|None=None):
 
-		is_enabled = bool(self._bookmarks_controller.folder_paths()) if is_enabled is None else is_enabled
+		is_enabled = self._bookmarks_controller.folder_paths() and not self._bookmarks_controller.filter_is_active() \
+			if is_enabled is None else is_enabled
 
 		for btn in self._main_widget.bookmark_buttons():
 			btn.Enabled = is_enabled
@@ -122,6 +123,7 @@ class MPNMainWidgetController:
 
 		if filters_will_be_visible:
 			self._bookmarks_controller.set_filter(self._main_widget.bookmarks_filter_text().Text)
+
 		else:
 			self._bookmarks_controller.set_filter("")
 
@@ -130,16 +132,14 @@ class MPNMainWidgetController:
 	def _on_bookmarks_filtered(self, hidden_count:int):
 
 		if not hidden_count:
-			
-			self._update_bookmark_button_states(is_enabled=False)
 			self._main_widget.bookmarks_filter_stats().Text = "Showing All"
 
 		else:
 
-			self._update_bookmark_button_states(is_enabled=False)
-
 			total = len(self._bookmarks_controller.folder_paths())
 			self._main_widget.bookmarks_filter_stats().Text = f"Showing {total-hidden_count} of {total}"
+
+		self._update_bookmark_button_states()
 
 	def _on_key_released(self, event:dict):
 

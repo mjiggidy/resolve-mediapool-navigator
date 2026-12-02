@@ -11,6 +11,7 @@ class MPNBookmarksController:
 		self._tree_bookmarks = treeview
 
 		self._hidden_count = 0
+		self._last_filter  = ""
 
 		self._callbacks:dict[MPNBookmarksCallbacks, list[typing.Callable]] = dict()
 
@@ -76,6 +77,9 @@ class MPNBookmarksController:
 
 		if select_added:
 			self.select_folder_path(folder_path)
+
+		# Reapply filter
+		self.set_filter(self._last_filter)
 
 		self._send_callback(MPNBookmarksCallbacks.FOLDER_ADDED, folder_path)
 
@@ -210,8 +214,7 @@ class MPNBookmarksController:
 	def set_filter(self, filter_text:str):
 		"""Filter bookmarks based on text"""
 
-		filter_text = filter_text.casefold()
-
+		filter_text  = filter_text.casefold()
 		hidden_count = 0
 
 		for idx in range(self._tree_bookmarks.TopLevelItemCount()):
@@ -225,5 +228,11 @@ class MPNBookmarksController:
 				hidden_count += 1
 
 		self._hidden_count = hidden_count
+		self._last_filter  = filter_text
 
 		self._send_callback(MPNBookmarksCallbacks.FILTER_UPDATED, self._hidden_count)
+
+	def filter_is_active(self) -> bool:
+		"""Are items being filtered out"""
+
+		return bool(self._hidden_count)
