@@ -61,7 +61,7 @@ class MPNMainWindow(MPNAbstractWidget):
 			"Weight": 0,
 			"FixedSize": TOOLBUTTON_SIZE,
 			"Text": "★",
-			"ToolTip": "Save To Bookmarks<br/>Option + Click: Toggle Bookmark Visiblity",
+			"ToolTip": "Save To Bookmarks<hr/>Option + Click: Toggle Bookmark Visiblity",
 			"Events": {"Clicked": True},
 		})
 
@@ -105,7 +105,7 @@ class MPNMainWindow(MPNAbstractWidget):
 			"Checkable": True,
 			"ID": "btn_filter",
 			"Text": "🔍",
-			"ToolTip": "Filter Bookmarks",
+			"ToolTip": "Find Bookmarks",
 		})
 
 		self._btn_up = self._ui.Button({
@@ -140,12 +140,13 @@ class MPNMainWindow(MPNAbstractWidget):
 			"Enabled": False,
 			"ID": "btn_sort_alpha",
 			"Text": "𝐀-𝐙",
+			"ToolTip": "Sort Bookmarks Alphabetically<hr/>Option + Click: Reverse Current Sort"
 		})
 
 		self._txt_filter = self._ui.LineEdit({
 			"ID": "bookmarks_filter_lineedit",
 			"ClearButtonEnabled": True,
-			"PlaceholderText": "Filter bookmarks containing...",
+			"PlaceholderText": "Find bookmarks containing...",
 			"Events": {
 				"TextChanged": True,
 			}
@@ -153,7 +154,8 @@ class MPNMainWindow(MPNAbstractWidget):
 
 		self._lbl_filter_stats = self._ui.Label({
 			"Weight": 0,
-			"MinimumSize": [110,10],
+			"FrameStyle": 6,
+			"MinimumSize": [85,10],
 			"ID": "bookmarks_filter_stats_lbl",
 			"Text": "Showing All",
 			"Alignment": {"AlignCenter":True},
