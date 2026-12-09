@@ -1,6 +1,6 @@
 # Resolve Media Pool Navigator EXTREME!!*
 
-Navigate the Media Pool by typing a path to a folder, like a real nerd!  Featuring autocompleted paths and bookmarks.
+Navigate the Media Pool by typing a path to a folder, like a real nerd!  Featuring autocompleted paths and bookmarks.  See the [Wiki](https://github.com/mjiggidy/resolve-mediapool-navigator/wiki) for in-depth information!
 
 ![Embarrassing Screenshot](screenshot.png)
 
