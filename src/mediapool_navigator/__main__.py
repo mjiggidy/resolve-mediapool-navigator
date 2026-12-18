@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import sys, typing, logging
 
-from mediapool_navigator.utils import user_config
 from resolvecommon import userpaths
 
 from . import ID_WINDOW_MAIN, RESOLVE_MINIMUM_VERSION
-from .utils import logs
+from .utils import logs, user_config
 from .app import MPNApplicationController
 
 if typing.TYPE_CHECKING:
