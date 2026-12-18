@@ -1,4 +1,4 @@
-__VERSION__ = "0.10"
+__VERSION__ = "0.11-dev"
 
 PREVENT_INVALID_BOOKMARKS = False
 """Prevent or allow the user to add invalid media pool paths"""
