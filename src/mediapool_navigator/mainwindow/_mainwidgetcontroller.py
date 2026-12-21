@@ -53,28 +53,8 @@ class MPNMainWidgetController:
 #		self._button_changer.register_button(self._main_widget.bookmarks_move_up_button(),   MPNButtonStates.ALT, "⥣")
 #		self._button_changer.register_button(self._main_widget.bookmarks_move_down_button(), MPNButtonStates.ALT, "⥥")
 
-	def _on_current_folder_changed(self, folder:dvrtypes.Folder):
-
-		current_subfolder_paths = self._suggestions_controller.suggestions()
-		new_subfolder_paths     = self._media_pool_input_controller.current_folder_info().sub_folder_paths()
-
-		if set(current_subfolder_paths) == set(new_subfolder_paths):
-			
-			_logger.debug("Got `CURRENT_FOLDER_CHANGED`, but subfolders remain the same...")
-			return
-
-		_logger.debug("Setting new paths: %s (Currently: %s)", new_subfolder_paths, current_subfolder_paths)
-
-		user_text = self._main_widget.media_pool_path_editor().Text
-		
-		self._suggestions_controller.set_suggestions(new_subfolder_paths)
-		self._main_widget.media_pool_path_editor().Text = user_text
-
-	def set_current_path_from_folder(self, folder:dvrtypes.Folder):
-
-		self._media_pool_input_controller.set_path_from_folder(folder)
-
 	def register_window_handle(self, window_handle:object):
+		"""Regsiter event handlers from the window"""
 		
 		window_handle.On[self._main_widget.button_use_current().ID].Clicked           = self._on_set_current_button_clicked
 		window_handle.On[self._main_widget.media_pool_path_editor().ID].ReturnPressed = self._on_path_submitted
@@ -93,6 +73,110 @@ class MPNMainWidgetController:
 		self._media_pool_input_controller.register_window_handle(window_handle)
 		self._bookmarks_controller.register_window_handle(window_handle)
 
+# Event handlers
+
+	def _on_key_released(self, event:dict):
+		"""Handle key release events"""
+
+		if event["IsAutoRepeat"]:
+			return
+
+		# ALT KEY RELEASED: Restore default button labels
+
+		if event["Key"] == KEY_ALT:
+			self._button_changer.set_state(MPNButtonStates.NORMAL)
+			return
+
+		if self._main_widget.bookmark_list_view().HasFocus():
+			
+			# DELETE/BACKSPACE RELEASED: Delete bookmark
+			
+			if event["Key"] in (KEY_DELETE, KEY_BACKSPACE):
+
+				try:
+					self._bookmarks_controller.remove_selected_folder_path()
+				
+				except ValueError as e:
+					
+					_logger.error("Error removing selected folder path from bookmarks: %s", e)
+					_logger.debug("Additional info:", exc_info=True)
+
+#			elif event["Key"] == KEY_ARROW_UP and event["Modifiers"]["ShiftModifier"]: # Alt+Up
+#				self._bookmarks_controller.reorder_selection()
+
+#			elif event["Key"] == KEY_ARROW_DOWN and event["Modifiers"]["ShiftModifier"]: # Alt+Down
+#				self._bookmarks_controller.reorder_selection(move_up=False)
+
+	def _on_key_pressed(self, event:dict):
+		"""Handle key press events"""
+
+		if event["IsAutoRepeat"]:
+			return
+
+		# ALT KEY PRESSED: Change button labels to alt labels
+
+		if event["Key"] == KEY_ALT:
+			self._button_changer.set_state(MPNButtonStates.ALT)
+			return
+
+# MPI Callbacks
+
+	def _on_current_folder_changed(self, folder:dvrtypes.Folder):
+
+		current_subfolder_paths = self._suggestions_controller.suggestions()
+		new_subfolder_paths     = self._media_pool_input_controller.current_folder_info().sub_folder_paths()
+
+		if set(current_subfolder_paths) == set(new_subfolder_paths):
+			
+			_logger.debug("Got `CURRENT_FOLDER_CHANGED`, but subfolders remain the same...")
+			return
+
+		_logger.debug("Setting new paths: %s (Currently: %s)", new_subfolder_paths, current_subfolder_paths)
+
+		user_text = self._main_widget.media_pool_path_editor().Text
+		
+		self._suggestions_controller.set_suggestions(new_subfolder_paths)
+		self._main_widget.media_pool_path_editor().Text = user_text
+
+	def _on_path_validity_changed(self, is_valid:bool):
+
+		if PREVENT_INVALID_BOOKMARKS:
+			self._main_widget.button_add_bookmark().Enabled = is_valid
+
+	def _on_path_submitted(self, event:dict):
+
+		folder_path = self._main_widget.media_pool_path_editor().Text
+
+		try:
+			
+			mp = self._resolve_project_manager.GetCurrentProject().GetMediaPool()
+
+			if folder_path.strip():
+				folder = folders.get_folder_from_path(folder_path, mp.GetRootFolder())
+			
+			else:
+				folder = mp.GetRootFolder()
+				
+			mp.SetCurrentFolder(folder)
+
+		except Exception as e:
+			_logger.error("Error setting current folder to %s: %s", folder_path, e)
+			_logger.debug("Additional info:", exc_info=True)
+
+		self._bookmarks_controller.select_folder_path(folder_path)
+		self._main_widget.media_pool_path_combo().SetFocus()
+
+	def _on_set_current_button_clicked(self, event:dict):
+		
+		current_folder = self._resolve_project_manager.GetCurrentProject().GetMediaPool().GetCurrentFolder()
+
+		if current_folder:
+			self._media_pool_input_controller.set_path_from_folder(current_folder)
+
+		self._main_widget._txt_media_pool_path.SetFocus("OtherFocusReason")
+
+# Bookmark Callbacks
+
 	def _on_bookmark_added(self, folder:str):
 
 		if self._main_widget.bookmarks_layout().Hidden:
@@ -104,13 +188,33 @@ class MPNMainWidgetController:
 
 		self._update_bookmark_button_states()
 
-	def _update_bookmark_button_states(self, is_enabled:bool|None=None):
+	def _on_bookmark_button_clicked(self, event:dict):
 
-		is_enabled = self._bookmarks_controller.folder_paths() and not self._bookmarks_controller.filter_is_active() \
-			if is_enabled is None else is_enabled
+		if(event["modifiers"]["AltModifier"]):
+			self.toggle_bookmarks_list_visibility()
 
-		for btn in self._main_widget.bookmark_buttons():
-			btn.Enabled = is_enabled
+		else:
+			
+			self._bookmarks_controller.add_folder_path(self._main_widget.media_pool_path_editor().Text)
+
+	def _on_bookmark_highlighted(self, folder_path:str):
+
+		self._media_pool_input_controller.set_path_from_text(folder_path)
+
+# Bookmark Filter Callbacks
+
+	def _on_bookmarks_filtered(self, hidden_count:int):
+
+		if not hidden_count:
+			self._main_widget.bookmarks_filter_stats().Text = "Showing All"
+
+		else:
+
+			total = len(self._bookmarks_controller.folder_paths())
+			self._main_widget.bookmarks_filter_stats().Text = f"{total-hidden_count} of {total}"
+
+		self._update_bookmark_button_states()
+
 
 	def _on_bookmark_filter_button_toggled(self, event:dict):
 
@@ -129,69 +233,15 @@ class MPNMainWidgetController:
 
 		window_handle.RecalcLayout()
 
-	def _on_bookmarks_filtered(self, hidden_count:int):
+# UI Utilities
 
-		if not hidden_count:
-			self._main_widget.bookmarks_filter_stats().Text = "Showing All"
+	def _update_bookmark_button_states(self, is_enabled:bool|None=None):
 
-		else:
+		is_enabled = self._bookmarks_controller.folder_paths() and not self._bookmarks_controller.filter_is_active() \
+			if is_enabled is None else is_enabled
 
-			total = len(self._bookmarks_controller.folder_paths())
-			self._main_widget.bookmarks_filter_stats().Text = f"{total-hidden_count} of {total}"
-
-		self._update_bookmark_button_states()
-
-	def _on_key_released(self, event:dict):
-
-		if event["IsAutoRepeat"]:
-			return
-
-		if event["Key"] == KEY_ALT:
-			self._button_changer.set_state(MPNButtonStates.NORMAL)
-			return
-
-		if self._main_widget.bookmark_list_view().HasFocus():
-			
-			if event["Key"] in (KEY_DELETE, KEY_BACKSPACE):
-
-				try:
-					self._bookmarks_controller.remove_selected_folder_path()
-				
-				except ValueError as e:
-					
-					_logger.error("Error removing selected folder path from bookmarks: %s", e)
-					_logger.debug("Additional info:", exc_info=True)
-
-			elif event["Key"] == KEY_ARROW_UP and event["Modifiers"]["ShiftModifier"]: # Alt+Up
-
-				self._bookmarks_controller.reorder_selection()
-
-			elif event["Key"] == KEY_ARROW_DOWN and event["Modifiers"]["ShiftModifier"]: # Alt+Down
-
-				self._bookmarks_controller.reorder_selection(move_up=False)
-
-	def _on_key_pressed(self, event:dict):
-
-		if event["IsAutoRepeat"]:
-			return
-
-		if event["Key"] == KEY_ALT:
-			self._button_changer.set_state(MPNButtonStates.ALT)
-			return
-
-	def _on_path_validity_changed(self, is_valid:bool):
-
-		if PREVENT_INVALID_BOOKMARKS:
-			self._main_widget.button_add_bookmark().Enabled = is_valid
-
-	def _on_bookmark_button_clicked(self, event:dict):
-
-		if(event["modifiers"]["AltModifier"]):
-			self.toggle_bookmarks_list_visibility()
-
-		else:
-			
-			self._bookmarks_controller.add_folder_path(self._main_widget.media_pool_path_editor().Text)
+		for btn in self._main_widget.bookmark_buttons():
+			btn.Enabled = is_enabled
 
 	def toggle_bookmarks_list_visibility(self):
 		"""Show/hide the bookmarks list"""
@@ -229,51 +279,12 @@ class MPNMainWidgetController:
 
 		return not self._main_widget.bookmarks_layout().Hidden
 
-	def _on_bookmark_highlighted(self, folder_path:str):
+# Getters Setters
 
-		self._media_pool_input_controller.set_path_from_text(folder_path)
+	def set_current_path_from_folder(self, folder:dvrtypes.Folder):
+		"""Set the current path from a Media Pool Folder handle"""
 
-	def _on_set_current_button_clicked(self, event:dict):
-		
-		current_folder = self._resolve_project_manager.GetCurrentProject().GetMediaPool().GetCurrentFolder()
-
-		if current_folder:
-			self._media_pool_input_controller.set_path_from_folder(current_folder)
-
-		self._main_widget._txt_media_pool_path.SetFocus("OtherFocusReason")
-
-	def _on_path_submitted(self, event:dict):
-
-		folder_path = self._main_widget.media_pool_path_editor().Text
-
-		try:
-			
-			mp = self._resolve_project_manager.GetCurrentProject().GetMediaPool()
-
-			if folder_path.strip():
-				folder = folders.get_folder_from_path(folder_path, mp.GetRootFolder())
-			
-			else:
-				folder = mp.GetRootFolder()
-				
-			mp.SetCurrentFolder(folder)
-
-		except Exception as e:
-			_logger.error("Error setting current folder to %s: %s", folder_path, e)
-			_logger.debug("Additional info:", exc_info=True)
-
-		self._bookmarks_controller.select_folder_path(folder_path)
-		self._main_widget.media_pool_path_combo().SetFocus()
-
-
-	def set_ready(self, is_ready:bool=True):
-		"""Set ready state of the widgets"""
-		# NOTE: Currently unused
-
-		self._main_widget.button_use_current().Enabled    = is_ready
-		self._main_widget.button_add_bookmark().Enabled   = is_ready
-		self._main_widget.media_pool_path_combo().Enabled = is_ready
-		self._main_widget.bookmark_list_view().Enabled    = is_ready
+		self._media_pool_input_controller.set_path_from_folder(folder)
 
 	def set_info_label(self, /, version_string:str, github_url:str, donate_url:str=""):
 		"""Set details on the info label footer"""
